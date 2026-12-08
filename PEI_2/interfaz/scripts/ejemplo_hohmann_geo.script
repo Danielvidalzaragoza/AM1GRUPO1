@@ -1,0 +1,71 @@
+% Transferencia de Hohmann desde orbita circular de 7000 km hasta GEO
+% Escrito por Claude desde la interfaz (peticion: Hohmann 7000 km -> GEO con targeter, y 1 dia en GEO).
+Create Spacecraft Sat;
+GMAT Sat.DateFormat = UTCGregorian;
+GMAT Sat.Epoch = '01 Jan 2026 00:00:00.000';
+GMAT Sat.CoordinateSystem = EarthMJ2000Eq;
+GMAT Sat.DisplayStateType = Keplerian;
+GMAT Sat.SMA = 7000;
+GMAT Sat.ECC = 0;
+GMAT Sat.INC = 0;
+GMAT Sat.RAAN = 0;
+GMAT Sat.AOP = 0;
+GMAT Sat.TA = 0;
+
+Create ForceModel FM;
+GMAT FM.CentralBody = Earth;
+GMAT FM.PointMasses = {Earth};
+GMAT FM.Drag = None;
+GMAT FM.SRP = Off;
+
+Create Propagator Prop;
+GMAT Prop.FM = FM;
+GMAT Prop.Type = GBSPropio;
+GMAT Prop.InitialStepSize = 60;
+GMAT Prop.Accuracy = 1e-12;
+GMAT Prop.MinStep = 0.001;
+GMAT Prop.MaxStep = 2700;
+GMAT Prop.MaxStepAttempts = 50;
+GMAT Prop.StopIfAccuracyIsViolated = true;
+GMAT Prop.AbsoluteTolerance = 1e-15;
+GMAT Prop.MaxDepth = 8;
+GMAT Prop.PythonModule = 'numerics.gmat_puente';
+
+% Maniobras impulsivas en la direccion de la velocidad
+Create ImpulsiveBurn DV1;
+GMAT DV1.CoordinateSystem = Local;
+GMAT DV1.Origin = Earth;
+GMAT DV1.Axes = VNB;
+GMAT DV1.Element1 = 0;
+GMAT DV1.Element2 = 0;
+GMAT DV1.Element3 = 0;
+
+Create ImpulsiveBurn DV2;
+GMAT DV2.CoordinateSystem = Local;
+GMAT DV2.Origin = Earth;
+GMAT DV2.Axes = VNB;
+GMAT DV2.Element1 = 0;
+GMAT DV2.Element2 = 0;
+GMAT DV2.Element3 = 0;
+
+Create DifferentialCorrector DC;
+
+BeginMissionSequence;
+
+% Primera maniobra: sube el apoapsis hasta el radio geoestacionario
+Target DC {SolveMode = Solve, ExitMode = DiscardAndContinue};
+   Vary DC(DV1.Element1 = 2.3, {Perturbation = 0.0001, Lower = 0, Upper = 5, MaxStep = 0.5});
+   Maneuver DV1(Sat);
+   Propagate Prop(Sat) {Sat.Apoapsis};
+   Achieve DC(Sat.Earth.RMAG = 42164, {Tolerance = 0.1});
+EndTarget;
+
+% Segunda maniobra: circulariza la orbita en el apoapsis
+Target DC {SolveMode = Solve, ExitMode = DiscardAndContinue};
+   Vary DC(DV2.Element1 = 1.4, {Perturbation = 0.0001, Lower = 0, Upper = 5, MaxStep = 0.5});
+   Maneuver DV2(Sat);
+   Achieve DC(Sat.ECC = 0, {Tolerance = 0.0001});
+EndTarget;
+
+% 1 dia en GEO
+Propagate Prop(Sat) {Sat.ElapsedDays = 1};

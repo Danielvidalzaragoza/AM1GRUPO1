@@ -7,10 +7,10 @@
 #   * enlazado:  libGmatBase / libGmatUtil de tu instalación (GMAT_ROOT/bin).
 #                En Windows no vienen los .lib, así que se generan aquí a partir
 #                de las DLL con dumpbin + lib (herramientas de Visual Studio).
-#   * Python:    el de tu sistema (debe tener numpy). Recomendado 3.12, que es
-#                la versión del PythonInterface que GMAT carga por defecto.
+#   * Python:    el de tu sistema (debe tener numpy). Tiene que ser el mismo
+#                que luego ejecuta lanzar_gmat.py y la interfaz.
 #
-# Uso (ver gmat_plugin/README.md):
+# Uso (en Windows basta con compilar_windows.bat; ver PEI_2/INSTALACION.md):
 #   cmake -S . -B build -DGMAT_SOURCE=<fuente GMAT> -DGMAT_ROOT=<instalación GMAT>
 #   cmake --build build --config Release
 # ----------------------------------------------------------------------------

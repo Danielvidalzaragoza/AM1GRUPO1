@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "gmat": {
+      "command": "C:\\ruta\\a\\python.exe",
+      "args": ["C:\\ruta\\a\\AM1GRUPO1\\PEI_2\\mcp_gmat\\gmat_mcp.py"],
+      "env": {
+        "GMAT_ROOT": "C:\\ruta\\a\\GMAT"
+      }
+    }
+  }
+}

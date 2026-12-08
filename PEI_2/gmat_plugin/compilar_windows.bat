@@ -5,10 +5,13 @@ REM
 REM EJECUTAR DESDE: "x64 Native Tools Command Prompt for VS 2022"
 REM (menu Inicio, se instala con Visual Studio 2022 Build Tools).
 REM
-REM Ajusta estas tres rutas si hace falta:
+REM Rutas (se pueden definir antes como variables de entorno):
+REM   GMAT_ROOT    instalacion de GMAT (contiene bin\ y plugins\)
+REM   GMAT_SOURCE  donde se descargan las cabeceras de GMAT (unos 25 MB)
+REM Guia completa: PEI_2\INSTALACION.md
 REM ---------------------------------------------------------------------------
 if "%GMAT_ROOT%"=="" set GMAT_ROOT=C:\GMAT\R2026a
-set GMAT_SOURCE=C:\GMAT\fuente_R2026a
+if "%GMAT_SOURCE%"=="" set GMAT_SOURCE=C:\GMAT\fuente_R2026a
 REM "py" (lanzador de python.org) evita el alias "python" de la Microsoft Store
 for /f "delims=" %%P in ('py -c "import sys; print(sys.base_prefix)"') do set PYROOT=%%P
 
@@ -38,5 +41,5 @@ goto :eof
 
 :error
 echo.
-echo *** ERROR. Revisa el mensaje anterior (y gmat_plugin\README.md).
+echo *** ERROR. Revisa el mensaje anterior (y "Problemas frecuentes" en PEI_2\INSTALACION.md).
 exit /b 1
