@@ -1,0 +1,45 @@
+%  mision_informe.script  -  la misma mision que ../mision.script, para Claude.
+%  En vez de ventanas (que GmatConsole no muestra) escribe un ReportFile con una
+%  fila por paso aceptado: la columna Sat.ElapsedSecs deja ver el paso adaptativo,
+%  y Sat.SMA y Sat.Energy deberian mantenerse constantes (dos cuerpos).
+%  Ejecutar desde Claude:  run_script_file('pei2/mcp_gmat/mision_informe.script')
+%  GMAT solo acepta texto ASCII: no uses tildes en este archivo.
+
+Create Spacecraft Sat;
+GMAT Sat.DateFormat = UTCGregorian;
+GMAT Sat.Epoch = '01 Jan 2026 00:00:00.000';
+GMAT Sat.CoordinateSystem = EarthMJ2000Eq;
+GMAT Sat.DisplayStateType = Cartesian;
+GMAT Sat.X = 7000.0;
+GMAT Sat.Y = 0.0;
+GMAT Sat.Z = 0.0;
+GMAT Sat.VX = 0.0;
+GMAT Sat.VY = 7.5;
+GMAT Sat.VZ = 1.0;
+
+Create ForceModel FM;
+GMAT FM.CentralBody = Earth;
+GMAT FM.PointMasses = {Earth};
+GMAT FM.Drag = None;
+GMAT FM.SRP = Off;
+GMAT FM.RelativisticCorrection = Off;
+
+Create Propagator Prop;
+GMAT Prop.FM = FM;
+GMAT Prop.Type = GBSPropio;
+GMAT Prop.InitialStepSize = 60.0;
+GMAT Prop.Accuracy = 1e-12;
+GMAT Prop.MinStep = 0.001;
+GMAT Prop.MaxStep = 2700.0;
+GMAT Prop.MaxStepAttempts = 50;
+GMAT Prop.StopIfAccuracyIsViolated = true;
+GMAT Prop.AbsoluteTolerance = 1e-15;
+GMAT Prop.MaxDepth = 8;
+GMAT Prop.PythonModule = 'numerics.gmat_puente';
+
+Create ReportFile R;
+GMAT R.Filename = 'mision_informe.txt';
+GMAT R.Add = {Sat.ElapsedSecs, Sat.X, Sat.Y, Sat.Z, Sat.VX, Sat.VY, Sat.VZ, Sat.SMA, Sat.ECC, Sat.Energy};
+
+BeginMissionSequence;
+Propagate Prop(Sat) {Sat.ElapsedSecs = 86400.0};
