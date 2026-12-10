@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GMAT · GBSPropio — PEI 2</title>
+<link rel="stylesheet" href="/web/estilo.css">
+<script type="importmap">
+{ "imports": { "three": "/web/vendor/three.module.min.js", "three/addons/": "/web/vendor/" } }
+</script>
+</head>
+<body>
+<header class="barra">
+  <div class="marca"><span class="logo">◎</span> GMAT <b>GBSPropio</b> <span class="sub">PEI 2 · Ampliación de Matemáticas 1 · Grupo 1</span></div>
+  <div id="estado" class="chips"></div>
+</header>
+
+<main class="app">
+  <!-- ============================================================ panel izquierdo -->
+  <aside class="panel">
+    <nav class="pestanas">
+      <button data-tab="claude" class="activa">Pedir a Claude</button>
+      <button data-tab="formulario">Formulario</button>
+      <button data-tab="abrir">Abrir script</button>
+    </nav>
+
+    <section id="tab-claude" class="tab activa">
+      <div id="chat" class="chat"></div>
+      <textarea id="peticion" placeholder="Describe la misión. Ej.: «Órbita heliosíncrona a 700 km con J2 y resistencia atmosférica durante 2 días»"></textarea>
+      <div class="fila">
+        <label class="check" title="Claude modifica el script del editor en lugar de empezar de cero"><input type="checkbox" id="modificar" checked> Partir del script actual</label>
+        <span class="sp"></span>
+        <select id="modelo" title="Modelo de Claude">
+          <option value="sonnet">Sonnet (rápido)</option>
+          <option value="opus">Opus (más capaz)</option>
+        </select>
+      </div>
+      <div class="fila botones">
+        <button id="btn-generar" class="sec">Solo escribir el script</button>
+        <button id="btn-gen-ejec" class="prim">Escribir y ejecutar ▶</button>
+      </div>
+    </section>
+
+    <section id="tab-formulario" class="tab form">
+      <h4>Órbita</h4>
+      <div class="rejilla">
+        <label class="ancho">Tipo de órbita
+          <select id="f-preset">
+            <option value="">Personalizada</option>
+            <option value="leo">LEO tipo ISS (400 km, 51,6°)</option>
+            <option value="sso">Heliosíncrona (700 km, 98,2°)</option>
+            <option value="molniya">Molniya (e = 0,74, 63,4°)</option>
+            <option value="gto">Transferencia a GEO (GTO)</option>
+            <option value="geo">Geoestacionaria (GEO)</option>
+          </select>
+        </label>
+        <label>Nave <input id="f-nombre" value="Sat" spellcheck="false"></label>
+        <label class="ancho" style="grid-column: span 2">Época (UTC) <input id="f-epoca" value="01 Jan 2026 00:00:00.000" spellcheck="false"></label>
+        <label class="ancho">Estado inicial
+          <select id="f-estado"><option value="kepler">Elementos keplerianos</option><option value="cartesiano">Cartesiano (EarthMJ2000Eq)</option></select>
+        </label>
+      </div>
+      <div class="rejilla" id="f-kepler" style="margin-top:6px">
+        <label>SMA (km) <input type="number" id="f-sma" value="7000" step="any"></label>
+        <label>ECC <input type="number" id="f-ecc" value="0.001" step="any" min="0"></label>
+        <label>INC (°) <input type="number" id="f-inc" value="51.6" step="any"></label>
+        <label>RAAN (°) <input type="number" id="f-raan" value="0" step="any"></label>
+        <label>AOP (°) <input type="number" id="f-aop" value="0" step="any"></label>
+        <label>TA (°) <input type="number" id="f-ta" value="0" step="any"></label>
+      </div>
+      <div class="rejilla oculto" id="f-cart" style="margin-top:6px">
+        <label>X (km) <input type="number" id="f-x" value="7000" step="any"></label>
+        <label>Y (km) <input type="number" id="f-y" value="0" step="any"></label>
+        <label>Z (km) <input type="number" id="f-z" value="0" step="any"></label>
+        <label>VX (km/s) <input type="number" id="f-vx" value="0" step="any"></label>
+        <label>VY (km/s) <input type="number" id="f-vy" value="7.5" step="any"></label>
+        <label>VZ (km/s) <input type="number" id="f-vz" value="1" step="any"></label>
+      </div>
+
+      <h4>Fuerzas</h4>
+      <div class="rejilla dos">
+        <label>Gravedad de la Tierra
+          <select id="f-grav">
+            <option value="0">Masa puntual (2 cuerpos)</option>
+            <option value="2">J2 (grado 2)</option>
+            <option value="4">4×4</option>
+            <option value="8">8×8</option>
+            <option value="20">20×20</option>
+          </select>
+        </label>
+        <label>Atmósfera (resistencia)
+          <select id="f-drag"><option value="None">Sin resistencia</option><option>JacchiaRoberts</option><option>MSISE90</option><option>Exponential</option></select>
+        </label>
+      </div>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="f-sol"> Sol</label>
+        <label class="check"><input type="checkbox" id="f-luna"> Luna</label>
+        <label class="check"><input type="checkbox" id="f-srp"> Presión de radiación solar</label>
+      </div>
+      <div class="rejilla oculto" id="f-masa" style="margin-top:6px">
+        <label>Masa (kg) <input type="number" id="f-m" value="850" step="any"></label>
+        <label>Cd <input type="number" id="f-cd" value="2.2" step="any"></label>
+        <label>Área (m²) <input type="number" id="f-area" value="15" step="any"></label>
+      </div>
+
+      <h4>Integrador y duración</h4>
+      <div class="rejilla">
+        <label>Integrador
+          <select id="f-integ">
+            <option value="GBSPropio">GBSPropio (nuestro)</option>
+            <option>PrinceDormand78</option><option>RungeKutta89</option><option>RungeKutta68</option><option>PrinceDormand45</option>
+          </select>
+        </label>
+        <label>Comparar con
+          <select id="f-comp">
+            <option value="">— nada —</option>
+            <option>PrinceDormand78</option><option>RungeKutta89</option><option value="GBSPropio">GBSPropio</option>
+          </select>
+        </label>
+        <label>Precisión
+          <select id="f-acc">
+            <option>1e-8</option><option>1e-10</option><option>1e-11</option><option selected>1e-12</option><option>1e-13</option>
+          </select>
+        </label>
+        <label>Paso máx. (s) <input type="number" id="f-hmax" value="2700" step="any" min="1"></label>
+        <label>Duración <input type="number" id="f-dur" value="1" step="any" min="0"></label>
+        <label>Unidad
+          <select id="f-unidad"><option value="horas">horas</option><option value="dias" selected>días</option><option value="orbitas">órbitas</option></select>
+        </label>
+      </div>
+      <div class="fila botones">
+        <button id="btn-form" class="sec">Crear script</button>
+        <button id="btn-form-ejec" class="prim">Crear y ejecutar ▶</button>
+      </div>
+    </section>
+
+    <section id="tab-abrir" class="tab"><div id="lista-scripts"></div></section>
+
+    <div class="editor">
+      <div class="fila cab">
+        <input id="nombre" value="mision" spellcheck="false" title="Nombre del script (al guardar y ejecutar)">
+        <span class="sp"></span>
+        <button id="btn-guardar" class="sec peq" title="Guarda en PEI_2/interfaz/scripts">Guardar</button>
+        <button id="btn-gmat" class="sec peq" title="Abre este script en la interfaz gráfica de GMAT">Abrir en GMAT</button>
+        <button id="btn-ejecutar" class="prim peq" title="Ctrl+Enter">Ejecutar ▶</button>
+      </div>
+      <textarea id="script" spellcheck="false" placeholder="El script de GMAT aparece aquí. Puedes editarlo a mano."></textarea>
+    </div>
+    <div id="resultado" class="resultado"></div>
+  </aside>
+
+  <!-- ============================================================ vistas -->
+  <section class="vistas">
+    <div class="vista3d" id="vista3d">
+      <div class="leyenda" id="leyenda"></div>
+      <div class="controles3d">
+        <label><input type="checkbox" id="ver-ejes" checked> Ejes</label>
+        <label><input type="checkbox" id="ver-plano"> Plano ecuatorial</label>
+        <label title="Un punto en cada paso que dio el integrador"><input type="checkbox" id="ver-puntos" checked> Pasos del integrador</label>
+        <label><input type="checkbox" id="ver-luna" checked> Luna</label>
+        <select id="seguir" title="Centro de la vista"><option value="">Centro: Tierra</option></select>
+        <button id="btn-encuadrar" class="sec peq">Encuadrar</button>
+      </div>
+      <div class="nota3d" id="nota3d"></div>
+      <div class="vacio" id="vacio3d">Escribe o abre un script y pulsa Ejecutar para ver la órbita</div>
+      <div class="ocupado" id="ocupado"><div class="spinner"></div><span id="ocupado-texto">Ejecutando GMAT…</span></div>
+    </div>
+
+    <div class="tiempo">
+      <button id="btn-play" class="ico" title="Reproducir / pausar (espacio)">▶</button>
+      <select id="velocidad" title="Velocidad de reproducción"></select>
+      <input type="range" id="deslizador" min="0" max="10000" value="0" step="1">
+      <span id="epoca" class="epoca">—</span>
+    </div>
+
+    <div class="inferior">
+      <div class="tarjeta">
+        <div class="tarjeta-cab"><span class="titulo">Traza sobre el suelo</span><span class="sp"></span><span id="traza-info"></span></div>
+        <div class="lienzo"><canvas id="traza"></canvas></div>
+      </div>
+      <div class="tarjeta">
+        <div class="tarjeta-cab">
+          <select id="variable" title="Magnitud a representar"></select>
+          <div id="leyenda-graf" class="leyenda-graf"></div>
+          <span class="sp"></span>
+          <button id="btn-tabla" class="sec peq" title="Ver los valores en una tabla">Tabla</button>
+        </div>
+        <div class="lienzo"><canvas id="grafica"></canvas><div id="tooltip" class="tooltip"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg-tabla">
+  <div class="dlg-cab"><b id="tabla-titulo">Datos</b><span class="sp"></span><button class="sec peq" id="tabla-cerrar">Cerrar</button></div>
+  <div class="dlg-cuerpo"><table id="tabla"></table><div class="nota-tabla" id="tabla-nota"></div></div>
+</dialog>
+
+<script type="module" src="/web/app.js"></script>
+</body>
+</html>

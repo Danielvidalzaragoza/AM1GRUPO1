@@ -1,0 +1,73 @@
+%  validacion_GBSPropio_vs_PD78.script
+%  Dos naves identicas con el mismo modelo de fuerzas completo (gravedad 8x8 JGM-2,
+%  Sol y Luna, que dependen del tiempo): una con PrinceDormand78 de GMAT y otra con
+%  GBSPropio. Se propagan sincronizadas (GBSPropio usa Step(dt) para seguir a la
+%  primera) y se escribe la separacion en metros cada 10 minutos durante 1 dia.
+%  Ejecutar desde Claude:
+%     run_script_file('pei2/mcp_gmat/validacion_GBSPropio_vs_PD78.script')
+%  Con Accuracy 1e-13 en ambos, la separacion deberia quedarse muy por debajo del metro.
+
+Create Spacecraft SatA;
+GMAT SatA.DateFormat = UTCGregorian;
+GMAT SatA.Epoch = '01 Jan 2026 00:00:00.000';
+GMAT SatA.CoordinateSystem = EarthMJ2000Eq;
+GMAT SatA.DisplayStateType = Keplerian;
+GMAT SatA.SMA = 7000;
+GMAT SatA.ECC = 0.01;
+GMAT SatA.INC = 51.6;
+GMAT SatA.RAAN = 0;
+GMAT SatA.AOP = 0;
+GMAT SatA.TA = 0;
+
+Create Spacecraft SatB;
+GMAT SatB.DateFormat = UTCGregorian;
+GMAT SatB.Epoch = '01 Jan 2026 00:00:00.000';
+GMAT SatB.CoordinateSystem = EarthMJ2000Eq;
+GMAT SatB.DisplayStateType = Keplerian;
+GMAT SatB.SMA = 7000;
+GMAT SatB.ECC = 0.01;
+GMAT SatB.INC = 51.6;
+GMAT SatB.RAAN = 0;
+GMAT SatB.AOP = 0;
+GMAT SatB.TA = 0;
+
+Create ForceModel FM;
+GMAT FM.CentralBody = Earth;
+GMAT FM.PrimaryBodies = {Earth};
+GMAT FM.GravityField.Earth.Degree = 8;
+GMAT FM.GravityField.Earth.Order = 8;
+GMAT FM.GravityField.Earth.PotentialFile = 'JGM2.cof';
+GMAT FM.PointMasses = {Sun, Luna};
+GMAT FM.Drag = None;
+GMAT FM.SRP = Off;
+GMAT FM.ErrorControl = RSSStep;
+
+Create Propagator PropPD;
+GMAT PropPD.FM = FM;
+GMAT PropPD.Type = PrinceDormand78;
+GMAT PropPD.InitialStepSize = 60;
+GMAT PropPD.Accuracy = 1e-13;
+GMAT PropPD.MinStep = 0.001;
+GMAT PropPD.MaxStep = 2700;
+
+Create Propagator PropGBS;
+GMAT PropGBS.FM = FM;
+GMAT PropGBS.Type = GBSPropio;
+GMAT PropGBS.InitialStepSize = 60;
+GMAT PropGBS.Accuracy = 1e-13;
+GMAT PropGBS.MinStep = 0.001;
+GMAT PropGBS.MaxStep = 2700;
+GMAT PropGBS.AbsoluteTolerance = 1e-15;
+GMAT PropGBS.MaxDepth = 8;
+GMAT PropGBS.PythonModule = 'numerics.gmat_puente';
+
+Create Variable i dR;
+Create ReportFile R;
+GMAT R.Filename = 'GBSPropio_vs_PD78.txt';
+
+BeginMissionSequence;
+For i = 1:144
+   Propagate Synchronized PropPD(SatA) PropGBS(SatB) {SatA.ElapsedSecs = 600};
+   dR = sqrt((SatA.X - SatB.X)^2 + (SatA.Y - SatB.Y)^2 + (SatA.Z - SatB.Z)^2) * 1000;
+   Report R SatA.ElapsedSecs dR;
+EndFor;

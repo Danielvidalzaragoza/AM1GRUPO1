@@ -1,3 +1,5 @@
 
 __pycache__/
 *.pyc
+.mcp.json
+PEI_2/gmat_plugin/build/
