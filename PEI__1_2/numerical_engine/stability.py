@@ -41,8 +41,6 @@ def region_por_esquema(esquema: str, resolucion: int = 85):
             try:
                 with np.errstate(all="ignore"):
                     if esquema == "LF":
-                        # Leapfrog necesita dos estados anteriores.
-                        # Reconstruimos su matriz de amplificación.
                         a = paso_Cauchy(
                             "LF", uno, cero, 1.0, 0.0, F, J
                         )[0]
@@ -66,6 +64,5 @@ def region_por_esquema(esquema: str, resolucion: int = 85):
 
             except (RuntimeError, ValueError, ZeroDivisionError,
                     FloatingPointError, np.linalg.LinAlgError):
-                # Puntos singulares o donde el solver falla.
                 pass
     return X, Y, rho
