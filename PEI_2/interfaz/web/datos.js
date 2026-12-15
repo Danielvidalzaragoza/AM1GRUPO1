@@ -78,7 +78,14 @@ export function interpolar(T, Y, t) {
 /** Prepara una nave: tiempos relativos, curva densa para dibujar, latitud y longitud. */
 export function prepararNave(nombre, d, mjd0, color) {
   const n = d.t.length;
-  const ts = d.t.map((m) => (m - mjd0) * 86400);
+  let ts = d.t.map((m) => (m - mjd0) * 86400);
+  // La MJD llega con ~1 microsegundo de resolución (mm de posición en LEO). Si la
+  // nave trae ElapsedSecs (desde su época inicial) y casa con la MJD, se usa ese
+  // tiempo, mucho más fino; si no (falta, o no casa por lo que sea), la MJD.
+  if (d.es && d.es.length === n && d.es.every((v) => v != null) &&
+      ts.every((v, i) => Math.abs(v - ts[0] - (d.es[i] - d.es[0])) < 1e-3)) {
+    ts = d.es.map((v) => ts[0] + (v - d.es[0]));
+  }
   const pos = (i) => [d.x[i], d.y[i], d.z[i]];
   const vel = (i) => [d.vx[i], d.vy[i], d.vz[i]];
 
@@ -218,8 +225,38 @@ export function serieNave(nv, id) {
   return { x, y };
 }
 
+/** Posición (km) de la nave en t a partir de los dos pasos de GMAT que lo rodean,
+ *  en doble precisión: arco kepleriano hacia delante desde el paso i y hacia atrás
+ *  desde el i+1, mezclados (igual que la curva de dibujo); Hermite si no casan.
+ *  posicionEn() no vale para medir separaciones: usa la curva de dibujo (Float32
+ *  y tramos rectos de ~1 grado), con errores de cientos de metros. */
+function posicionEntrePasos(nave, t) {
+  const { d, ts, n } = nave;
+  const i = buscar(ts, t);
+  const r0 = [d.x[i], d.y[i], d.z[i]];
+  const v0 = [d.vx[i], d.vy[i], d.vz[i]];
+  // Fuera de los pasos (p. ej. una nave acaba en 86400 s y la otra en 86399,9999997 s):
+  // arco kepleriano desde el paso más cercano; a 7,5 km/s, 0,3 microsegundos ya son mm.
+  if (t < ts[0] || i >= n - 1 || !(ts[i + 1] > ts[i])) {
+    const dt = t - ts[i];
+    return dt !== 0 ? (kepler(r0, v0, dt) || r0) : r0;
+  }
+  const h = ts[i + 1] - ts[i], s = Math.min(1, Math.max(0, (t - ts[i]) / h));
+  const r1 = [d.x[i + 1], d.y[i + 1], d.z[i + 1]], v1 = [d.vx[i + 1], d.vy[i + 1], d.vz[i + 1]];
+  const fin = kepler(r0, v0, h);
+  if (fin && dist(fin, r1) < 0.05 * dist(r0, r1) + 1) {
+    const pf = kepler(r0, v0, s * h), pb = kepler(r1, v1, -(1 - s) * h);
+    if (pf && pb) {
+      const w = s * s * (3 - 2 * s);
+      return [0, 1, 2].map((c) => (1 - w) * pf[c] + w * pb[c]);
+    }
+  }
+  return hermite(r0, v0, r1, v1, h, s);
+}
+
 /** Separación (m) entre la nave A y la B en los pasos de A. Si los instantes
- *  coinciden (Propagate Synchronized) usa los puntos de GMAT tal cual. */
+ *  coinciden (Propagate Synchronized) usa los puntos de GMAT tal cual; si no,
+ *  interpola B entre sus pasos con posicionEntrePasos(). */
 export function separacion(a, b) {
   const x = [], y = [];
   let exactos = 0;
@@ -228,8 +265,10 @@ export function separacion(a, b) {
     if (t < b.ts[0] - 1e-6 || t > b.ts[b.n - 1] + 1e-6) continue;
     const j = buscar(b.ts, t);
     let pb;
-    const k = Math.abs(b.ts[j] - t) < 1e-6 ? j : (j + 1 < b.n && Math.abs(b.ts[j + 1] - t) < 1e-6 ? j + 1 : -1);
-    if (k >= 0) { pb = [b.d.x[k], b.d.y[k], b.d.z[k]]; exactos++; } else { pb = posicionEn(b, t); }
+    // Mismo instante solo si coinciden al nanosegundo (1e-6 s ya son mm en LEO);
+    // si no, se interpola o se extrapola B con posicionEntrePasos().
+    const k = Math.abs(b.ts[j] - t) < 1e-9 ? j : (j + 1 < b.n && Math.abs(b.ts[j + 1] - t) < 1e-9 ? j + 1 : -1);
+    if (k >= 0) { pb = [b.d.x[k], b.d.y[k], b.d.z[k]]; exactos++; } else { pb = posicionEntrePasos(b, t); }
     x.push(t);
     y.push(dist([a.d.x[i], a.d.y[i], a.d.z[i]], pb) * 1000);
   }
