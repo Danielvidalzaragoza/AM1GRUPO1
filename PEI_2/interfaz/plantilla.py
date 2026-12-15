@@ -2,7 +2,8 @@
 
 No hace falta Claude: rellenas la órbita, las fuerzas, el integrador y la duración y
 sale un script listo para ejecutar. Opcionalmente añade una segunda nave idéntica,
-propagada con otro integrador en sincronía, para comparar con GBSPropio.
+propagada con otro integrador (cada nave con su propio Propagate, para que cada
+una conserve sus pasos), para comparar con GBSPropio.
 """
 from __future__ import annotations
 
@@ -149,8 +150,10 @@ def crear_script(p: dict) -> str:
         l += _propagador("Prop2", otro, acc, hmax)
 
     l.append("BeginMissionSequence;")
+    l.append(f"Propagate Prop({nave}) {{{nave}.ElapsedSecs = {_g(segundos)}}};")
     if otro:
-        l.append(f"Propagate Synchronized Prop({nave}) Prop2({nave2}) {{{nave}.ElapsedSecs = {_g(segundos)}}};")
-    else:
-        l.append(f"Propagate Prop({nave}) {{{nave}.ElapsedSecs = {_g(segundos)}}};")
+        # Cada nave por separado (no "Synchronized"): con Synchronized la segunda nave
+        # se ve obligada a pararse en los instantes de la primera, y la grafica de
+        # "Paso del integrador" mostraria los pasos de la primera para las dos.
+        l.append(f"Propagate Prop2({nave2}) {{{nave2}.ElapsedSecs = {_g(segundos)}}};")
     return "\n".join(l) + "\n"

@@ -62,7 +62,15 @@ REGLAS DEL SCRIPT
    (PrinceDormand78, RungeKutta89, RungeKutta68, RungeKutta56, PrinceDormand45,
    AdamsBashforthMoulton, BulirschStoer) usalo, sin los campos AbsoluteTolerance, MaxDepth ni
    PythonModule, que son solo de GBSPropio. Para comparar integradores usa dos naves
-   identicas y Propagate Synchronized PropA(SatA) PropB(SatB) {SatA.ElapsedDays = 1}.
+   identicas, cada una con su propio Propagate y la misma condicion de parada:
+     Propagate PropA(SatA) {SatA.ElapsedDays = 1};
+     Propagate PropB(SatB) {SatB.ElapsedDays = 1};
+   No uses Propagate Synchronized para comparar: obliga a la segunda nave a pararse en los
+   instantes que elige la primera, y la grafica de pasos mostraria los de la primera en las
+   dos. La interfaz ya calcula la separacion entre naves aunque sus instantes no coincidan.
+   Solo si el usuario pide calcular en el propio script algo que necesite las dos naves en el
+   mismo instante (por ejemplo un ReportFile propio con la distancia entre ellas), usa
+   Propagate Synchronized PropA(SatA) PropB(SatB) {SatA.ElapsedDays = 1}.
 5. Modelo de fuerzas: Create ForceModel FM; FM.CentralBody = Earth. Solo masa puntual:
    FM.PointMasses = {Earth}. Con armonicos: FM.PrimaryBodies = {Earth};
    FM.GravityField.Earth.Degree = N; FM.GravityField.Earth.Order = N;
